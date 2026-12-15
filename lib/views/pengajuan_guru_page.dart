@@ -1,14 +1,37 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 enum _FilterIzin { menunggu, disetujui, ditolak }
 
+// Lampiran bisa berupa base64 (baru, tanpa Storage) atau URL (data lama)
 class _Lampiran {
   final String nama;
-  final String url;
-  const _Lampiran(this.nama, this.url);
+  final String? url;
+  final String? base64;
+  final String? tipe;
+
+  const _Lampiran({
+    required this.nama,
+    this.url,
+    this.base64,
+    this.tipe,
+  });
+
+  bool get punyaBase64 => base64 != null && base64!.isNotEmpty;
+
+  Uint8List? get bytes {
+    if (!punyaBase64) return null;
+    try {
+      return base64Decode(base64!);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class IzinSakitGuruPage extends StatefulWidget {
@@ -121,15 +144,26 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
 
     void tambah(dynamic item, int i) {
       if (item is String && item.isNotEmpty) {
-        hasil.add(_Lampiran(_namaDariUrl(item, i), item));
+        hasil.add(_Lampiran(nama: _namaDariUrl(item, i), url: item));
       } else if (item is Map) {
+        final b64 = item['base64']?.toString();
         final url =
         (item['url'] ?? item['link'] ?? item['download_url'])?.toString();
-        if (url != null && url.isNotEmpty) {
-          final nama =
-              (item['nama'] ?? item['name'])?.toString() ?? _namaDariUrl(url, i);
-          hasil.add(_Lampiran(nama, url));
-        }
+        final tipe = item['tipe']?.toString();
+
+        final adaBase64 = b64 != null && b64.isNotEmpty;
+        final adaUrl = url != null && url.isNotEmpty;
+        if (!adaBase64 && !adaUrl) return;
+
+        final nama = (item['nama'] ?? item['name'])?.toString() ??
+            (adaUrl ? _namaDariUrl(url, i) : 'Lampiran ${i + 1}');
+
+        hasil.add(_Lampiran(
+          nama: nama,
+          url: adaUrl ? url : null,
+          base64: adaBase64 ? b64 : null,
+          tipe: tipe,
+        ));
       }
     }
 
@@ -148,7 +182,8 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
   }
 
   bool _adalahGambar(_Lampiran l) {
-    final teks = '${l.nama} ${l.url.split('?').first}'.toLowerCase();
+    if (l.tipe != null && l.tipe!.startsWith('image/')) return true;
+    final teks = '${l.nama} ${(l.url ?? '').split('?').first}'.toLowerCase();
     return teks.contains('.jpg') ||
         teks.contains('.jpeg') ||
         teks.contains('.png') ||
@@ -165,6 +200,89 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
 
   void _snack(String pesan) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  // Gambar lampiran: dari base64 atau dari URL
+  Widget _gambarLampiran(_Lampiran l, {BoxFit fit = BoxFit.cover}) {
+    final rusak = Container(
+      color: const Color(0xFFEFF2F7),
+      alignment: Alignment.center,
+      child: const Icon(Icons.broken_image_outlined,
+          color: Colors.black38, size: 36),
+    );
+
+    final bytes = l.bytes;
+    if (bytes != null) {
+      return Image.memory(
+        bytes,
+        fit: fit,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => rusak,
+      );
+    }
+
+    if (l.url != null) {
+      return Image.network(
+        l.url!,
+        fit: fit,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return Container(
+            color: const Color(0xFFEFF2F7),
+            alignment: Alignment.center,
+            child: const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
+        errorBuilder: (_, __, ___) => rusak,
+      );
+    }
+
+    return rusak;
+  }
+
+  // Simpan lampiran (PDF) dari base64 ke perangkat
+  Future<void> _simpanFile(_Lampiran l) async {
+    final bytes = l.bytes;
+    if (bytes == null) {
+      _snack('File tidak dapat dibaca');
+      return;
+    }
+
+    var nama = l.nama;
+    var ekstensi = 'pdf';
+    final titik = nama.lastIndexOf('.');
+    if (titik > 0 && titik < nama.length - 1) {
+      ekstensi = nama.substring(titik + 1);
+      nama = nama.substring(0, titik);
+    }
+
+    try {
+      try {
+        await FileSaver.instance.saveToDownloads(
+          name: nama,
+          bytes: bytes,
+          fileExtension: ekstensi,
+          mimeType: MimeType.pdf,
+        );
+      } catch (_) {
+        // Cadangan bila saveToDownloads tidak didukung perangkat
+        await FileSaver.instance.saveFile(
+          name: nama,
+          bytes: bytes,
+          fileExtension: ekstensi,
+          mimeType: MimeType.pdf,
+        );
+      }
+      if (!mounted) return;
+      _snack('File disimpan: $nama.$ekstensi');
+    } catch (e) {
+      if (!mounted) return;
+      _snack('Gagal menyimpan file: $e');
+    }
   }
 
   // =====================================================================
@@ -257,14 +375,7 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
           children: [
             Positioned.fill(
               child: InteractiveViewer(
-                child: Image.network(
-                  l.url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Center(
-                    child: Icon(Icons.broken_image_outlined,
-                        color: Colors.white, size: 48),
-                  ),
-                ),
+                child: _gambarLampiran(l, fit: BoxFit.contain),
               ),
             ),
             Positioned(
@@ -483,34 +594,13 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
           child: SizedBox(
             width: double.infinity,
             height: 180,
-            child: Image.network(
-              l.url,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return Container(
-                  color: const Color(0xFFEFF2F7),
-                  alignment: Alignment.center,
-                  child: const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              },
-              errorBuilder: (_, __, ___) => Container(
-                color: const Color(0xFFEFF2F7),
-                alignment: Alignment.center,
-                child: const Icon(Icons.broken_image_outlined,
-                    color: Colors.black38, size: 36),
-              ),
-            ),
+            child: _gambarLampiran(l),
           ),
         ),
       );
     }
 
-    // Bukan gambar (mis. PDF): tampilkan nama file + tombol salin tautan
+    // Bukan gambar (mis. PDF): tampilkan nama file + tombol simpan / salin
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -525,8 +615,8 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
               color: _biruMuda,
               borderRadius: BorderRadius.circular(10),
             ),
-            child:
-            const Icon(Icons.description_outlined, color: _biru, size: 22),
+            child: const Icon(Icons.description_outlined,
+                color: _biru, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -537,15 +627,22 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
-          TextButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: l.url));
-              if (!mounted) return;
-              _snack('Tautan disalin, tempel di browser untuk membuka');
-            },
-            icon: const Icon(Icons.link, size: 16),
-            label: const Text('Salin'),
-          ),
+          if (l.punyaBase64)
+            TextButton.icon(
+              onPressed: () => _simpanFile(l),
+              icon: const Icon(Icons.download_outlined, size: 16),
+              label: const Text('Simpan'),
+            )
+          else if (l.url != null)
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: l.url!));
+                if (!mounted) return;
+                _snack('Tautan disalin, tempel di browser untuk membuka');
+              },
+              icon: const Icon(Icons.link, size: 16),
+              label: const Text('Salin'),
+            ),
         ],
       ),
     );
@@ -568,7 +665,8 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
               FirebaseFirestore.instance.collection('izin').snapshots(),
               builder: (context, snapshot) {
                 final semua = (snapshot.data?.docs ?? []).toList()
-                  ..sort((a, b) => _urutan(b.data()).compareTo(_urutan(a.data())));
+                  ..sort(
+                          (a, b) => _urutan(b.data()).compareTo(_urutan(a.data())));
 
                 int hitung(_FilterIzin f) => semua
                     .where((d) =>
@@ -845,7 +943,8 @@ class _IzinSakitGuruPageState extends State<IzinSakitGuruPage> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _setujui(doc),
-                    icon: const Icon(Icons.check, size: 18, color: Colors.white),
+                    icon:
+                    const Icon(Icons.check, size: 18, color: Colors.white),
                     label: const Text('Setujui',
                         style: TextStyle(color: Colors.white)),
                     style: ElevatedButton.styleFrom(

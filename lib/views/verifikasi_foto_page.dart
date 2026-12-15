@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -133,7 +135,6 @@ class _VerifikasiFotoPageState extends State<VerifikasiFotoPage> {
     final data = doc.data() ?? {};
     final nama =
     (data['nama'] ?? data['nama_siswa'] ?? 'Siswa SMKN 1 Talaud').toString();
-    final fotoUrl = data['foto_url']?.toString();
     final menunggu =
         _filterDari(data['status']?.toString()) == _FilterVerifikasi.menunggu;
 
@@ -187,7 +188,7 @@ class _VerifikasiFotoPageState extends State<VerifikasiFotoPage> {
                     constraints: const BoxConstraints(maxHeight: 420),
                     child: SizedBox(
                       width: double.infinity,
-                      child: _gambar(fotoUrl, fit: BoxFit.contain),
+                      child: _gambar(data, fit: BoxFit.contain),
                     ),
                   ),
                 ),
@@ -451,7 +452,6 @@ class _VerifikasiFotoPageState extends State<VerifikasiFotoPage> {
     final nama =
     (data['nama'] ?? data['nama_siswa'] ?? 'Siswa SMKN 1 Talaud').toString();
     final nis = data['nis']?.toString();
-    final fotoUrl = data['foto_url']?.toString();
     final status = _filterDari(data['status']?.toString());
     final alasan = data['alasan_penolakan']?.toString() ?? '';
 
@@ -479,7 +479,7 @@ class _VerifikasiFotoPageState extends State<VerifikasiFotoPage> {
                   child: SizedBox(
                     width: 64,
                     height: 64,
-                    child: _gambar(fotoUrl),
+                    child: _gambar(data),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -618,15 +618,35 @@ class _VerifikasiFotoPageState extends State<VerifikasiFotoPage> {
     );
   }
 
-  // Gambar dari URL dengan loading dan fallback bila gagal dimuat
-  Widget _gambar(String? url, {BoxFit fit = BoxFit.cover}) {
+  // Gambar dari data absensi: foto_base64 (baru) atau foto_url (lama),
+  // dengan loading dan fallback bila gagal dimuat
+  Widget _gambar(Map<String, dynamic> data, {BoxFit fit = BoxFit.cover}) {
     Widget placeholder(IconData ikon) => Container(
       color: const Color(0xFFC9D3E3),
       alignment: Alignment.center,
       child: Icon(ikon, color: Colors.white, size: 32),
     );
 
-    if (url == null || url.isEmpty) return placeholder(Icons.person);
+    final String base64Foto = data['foto_base64']?.toString() ?? '';
+    final String url = data['foto_url']?.toString() ?? '';
+
+    // 1. Foto base64 (tanpa Firebase Storage)
+    if (base64Foto.isNotEmpty) {
+      try {
+        return Image.memory(
+          base64Decode(base64Foto),
+          fit: fit,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stackTrace) =>
+              placeholder(Icons.broken_image_outlined),
+        );
+      } catch (_) {
+        return placeholder(Icons.broken_image_outlined);
+      }
+    }
+
+    // 2. Foto URL lama (jika masih ada data lama)
+    if (url.isEmpty) return placeholder(Icons.person);
 
     return Image.network(
       url,

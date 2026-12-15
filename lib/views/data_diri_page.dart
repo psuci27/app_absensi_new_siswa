@@ -14,9 +14,9 @@ class _DataDiriPageState extends State<DataDiriPage> {
   static const Color _latar = Color(0xFFF4F6F9);
 
   // Data bawaan jika dokumen Firestore belum ada
-  String _nama = 'Kak Kia';
-  String _nis = '24208099';
-  String _kelas = 'X-1';
+  String _nama = 'Siswa SMKN 1 Talaud';
+  String _nis = '-';
+  String _kelas = '-';
   String _sekolah = 'SMK NEGERI 1 TALAUD';
   String _email = '';
 

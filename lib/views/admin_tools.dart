@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data_master_page.dart';
+import 'ekspor_template.dart';
+import 'rekap_page.dart';
 
 const _bg = Color(0xFFF1F3F9);
 const _line = Color(0xFFE3E7EF);
@@ -947,131 +949,289 @@ class _HasilAbsenPageState extends State<HasilAbsenPage> {
     int hitung(String s) => dasar.where((m) => m['Status'] == s).length;
 
     return Scaffold(
-      backgroundColor: _bg,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _Judul('Hasil Absen',
-                _hariIniSaja ? 'Absensi hari ini ($h)' : 'Semua tanggal'),
-            const SizedBox(height: 16),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              ChoiceChip(
-                label: Text('Semua (${dasar.length})',
-                    style: const TextStyle(fontSize: 11)),
-                selected: _status == 'Semua',
-                onSelected: (_) => setState(() => _status = 'Semua'),
-              ),
-              for (final s in kStatusAbsen)
-                ChoiceChip(
-                  label: Text('$s (${hitung(s)})',
-                      style: const TextStyle(fontSize: 11)),
-                  selected: _status == s,
-                  onSelected: (_) => setState(() => _status = s),
-                ),
-            ]),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              SizedBox(
-                width: 300,
-                child: TextField(
-                  style: const TextStyle(fontSize: 12),
-                  onChanged: (v) => setState(() => _q = v),
-                  decoration: _deco('', hint: 'Cari nama, NIS, atau kelas...')
-                      .copyWith(
-                      prefixIcon:
-                      const Icon(Icons.search, size: 16, color: _muted)),
-                ),
-              ),
-              ChoiceChip(
-                label: const Text('Hari ini', style: TextStyle(fontSize: 11)),
-                selected: _hariIniSaja,
-                onSelected: (_) => setState(() => _hariIniSaja = true),
-              ),
-              ChoiceChip(
-                label: const Text('Semua tanggal', style: TextStyle(fontSize: 11)),
-                selected: !_hariIniSaja,
-                onSelected: (_) => setState(() => _hariIniSaja = false),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(12)),
-              child: rows.isEmpty
-                  ? Padding(
-                padding: const EdgeInsets.all(40),
-                child: Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(
-                      _data.isEmpty
-                          ? 'Belum ada data absensi.'
-                          : 'Tidak ada data yang cocok.',
-                      style: const TextStyle(fontSize: 12, color: _muted),
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: Row(
+        children: [
+          const _Sidebar(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _Judul('Hasil Absen',
+                    _hariIniSaja ? 'Absensi hari ini ($h)' : 'Semua tanggal'),
+                const SizedBox(height: 16),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  ChoiceChip(
+                    label: Text('Semua (${dasar.length})',
+                        style: const TextStyle(fontSize: 11)),
+                    selected: _status == 'Semua',
+                    onSelected: (_) => setState(() => _status = 'Semua'),
+                  ),
+                  for (final s in kStatusAbsen)
+                    ChoiceChip(
+                      label: Text('$s (${hitung(s)})',
+                          style: const TextStyle(fontSize: 11)),
+                      selected: _status == s,
+                      onSelected: (_) => setState(() => _status = s),
                     ),
-                    if (_data.isEmpty) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: _isiContoh,
-                        child: const Text('Isi data contoh',
-                            style: TextStyle(fontSize: 11)),
+                ]),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  SizedBox(
+                    width: 300,
+                    child: TextField(
+                      style: const TextStyle(fontSize: 12),
+                      onChanged: (v) => setState(() => _q = v),
+                      decoration: _deco('', hint: 'Cari nama, NIS, atau kelas...')
+                          .copyWith(
+                          prefixIcon:
+                          const Icon(Icons.search, size: 16, color: _muted)),
+                    ),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Hari ini', style: TextStyle(fontSize: 11)),
+                    selected: _hariIniSaja,
+                    onSelected: (_) => setState(() => _hariIniSaja = true),
+                  ),
+                  ChoiceChip(
+                    label: const Text('Semua tanggal', style: TextStyle(fontSize: 11)),
+                    selected: !_hariIniSaja,
+                    onSelected: (_) => setState(() => _hariIniSaja = false),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                      color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: rows.isEmpty
+                      ? Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(
+                          _data.isEmpty
+                              ? 'Belum ada data absensi.'
+                              : 'Tidak ada data yang cocok.',
+                          style: const TextStyle(fontSize: 12, color: _muted),
+                        ),
+                        if (_data.isEmpty) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: _isiContoh,
+                            child: const Text('Isi data contoh',
+                                style: TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  )
+                      : LayoutBuilder(
+                    builder: (context, c) => SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: c.maxWidth),
+                        child: DataTable(
+                          headingRowHeight: 44,
+                          dataRowMinHeight: 46,
+                          dataRowMaxHeight: 46,
+                          dividerThickness: 0.6,
+                          headingTextStyle: const TextStyle(
+                              fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
+                          dataTextStyle: const TextStyle(fontSize: 11, color: _text),
+                          columns: const [
+                            DataColumn(label: Text('Tanggal')),
+                            DataColumn(label: Text('Jam')),
+                            DataColumn(label: Text('NIS')),
+                            DataColumn(label: Text('Nama')),
+                            DataColumn(label: Text('Kelas')),
+                            DataColumn(label: Text('Status')),
+                            DataColumn(label: Text('Foto')),
+                            DataColumn(label: Text('Aksi')),
+                          ],
+                          rows: [
+                            for (final m in rows)
+                              DataRow(cells: [
+                                DataCell(Text(m['Tanggal'] ?? '')),
+                                DataCell(Text(m['Jam'] ?? '')),
+                                DataCell(Text(m['NIS'] ?? '')),
+                                DataCell(Text(m['Nama'] ?? '')),
+                                DataCell(Text(m['Kelas'] ?? '')),
+                                DataCell(_pilStatus(m['Status'] ?? '')),
+                                DataCell(TextButton(
+                                  onPressed: () => _lihatFoto(m),
+                                  child: const Text('Lihat',
+                                      style: TextStyle(fontSize: 11)),
+                                )),
+                                DataCell(TextButton(
+                                  onPressed: () => _koreksi(m),
+                                  child: const Text('Koreksi',
+                                      style: TextStyle(fontSize: 11)),
+                                )),
+                              ]),
+                          ],
+                        ),
                       ),
-                    ],
-                  ]),
-                ),
-              )
-                  : LayoutBuilder(
-                builder: (context, c) => SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: c.maxWidth),
-                    child: DataTable(
-                      headingRowHeight: 44,
-                      dataRowMinHeight: 46,
-                      dataRowMaxHeight: 46,
-                      dividerThickness: 0.6,
-                      headingTextStyle: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700, color: _muted),
-                      dataTextStyle: const TextStyle(fontSize: 11, color: _text),
-                      columns: const [
-                        DataColumn(label: Text('Tanggal')),
-                        DataColumn(label: Text('Jam')),
-                        DataColumn(label: Text('NIS')),
-                        DataColumn(label: Text('Nama')),
-                        DataColumn(label: Text('Kelas')),
-                        DataColumn(label: Text('Status')),
-                        DataColumn(label: Text('Foto')),
-                        DataColumn(label: Text('Aksi')),
-                      ],
-                      rows: [
-                        for (final m in rows)
-                          DataRow(cells: [
-                            DataCell(Text(m['Tanggal'] ?? '')),
-                            DataCell(Text(m['Jam'] ?? '')),
-                            DataCell(Text(m['NIS'] ?? '')),
-                            DataCell(Text(m['Nama'] ?? '')),
-                            DataCell(Text(m['Kelas'] ?? '')),
-                            DataCell(_pilStatus(m['Status'] ?? '')),
-                            DataCell(TextButton(
-                              onPressed: () => _lihatFoto(m),
-                              child: const Text('Lihat',
-                                  style: TextStyle(fontSize: 11)),
-                            )),
-                            DataCell(TextButton(
-                              onPressed: () => _koreksi(m),
-                              child: const Text('Koreksi',
-                                  style: TextStyle(fontSize: 11)),
-                            )),
-                          ]),
-                      ],
                     ),
                   ),
                 ),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  const _Sidebar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 200,
+      decoration: const BoxDecoration(
+        color: Color(0xFF1D5FD8),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 24, 0, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'SiAP',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'SMK Negeri 1 Talaud',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.8),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(right: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _NavItem('Dashboard', Icons.dashboard_rounded,
+                      onTap: () => Navigator.popUntil(context, (r) => r.isFirst)),
+                  _NavItem('Data Master', Icons.storage_rounded,
+                      onTap: () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const EksporTemplatePage()))),
+                  const _NavItem('Hasil Absen', Icons.photo_camera_rounded, active: true),
+                  _NavItem('Rekap', Icons.bar_chart_rounded,
+                      onTap: () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const RekapPage()))),
+                ],
               ),
             ),
-          ]),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Divider(color: Colors.white24, height: 24),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: _NavItem('Keluar', Icons.logout_rounded,
+                danger: true,
+                onTap: () async {
+                  final yakin = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      title: const Text('Keluar Akun', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      content: const Text('Apakah kamu yakin ingin keluar dari akun admin ini?', style: TextStyle(fontSize: 13)),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Keluar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yakin == true && context.mounted) {
+                    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+                  }
+                }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool active;
+  final bool danger;
+  final VoidCallback? onTap;
+  const _NavItem(this.label, this.icon,
+      {this.active = false, this.danger = false, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger
+        ? const Color(0xFFFCA5A5)
+        : (active ? const Color(0xFF1D5FD8) : Colors.white);
+
+    return InkWell(
+      borderRadius: const BorderRadius.horizontal(
+        left: Radius.circular(16),
+        right: Radius.circular(16),
+      ),
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(16),
+            right: Radius.circular(16),
+          ),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
+        child: Row(children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 12),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 13,
+                  color: color,
+                  fontWeight: active ? FontWeight.bold : FontWeight.w500)),
+        ]),
       ),
     );
   }

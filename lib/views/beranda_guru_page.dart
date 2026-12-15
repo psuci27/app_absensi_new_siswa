@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,17 +26,22 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     bool? confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi Keluar'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Konfirmasi Keluar', style: TextStyle(fontWeight: FontWeight.bold)),
         content: const Text('Apakah Anda yakin ingin keluar dan kembali ke halaman login?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: const Text('Batal', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Keluar', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -56,7 +63,7 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     bool isDesktop = screenWidth > 768;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Column(
           children: [
@@ -66,20 +73,26 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
             // Isi halaman sesuai tab yang dipilih
             Expanded(child: _buildBody(isDesktop)),
 
-            // Bottom Navigation Bar
+            // Bottom Navigation Bar Modern
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Colors.grey.shade200)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 16,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildNavItem(Icons.home_rounded, 'Beranda', 0),
-                  _buildNavItem(Icons.assignment_outlined, 'Hasil Absen', 1),
+                  _buildNavItem(Icons.assignment_rounded, 'Hasil Absen', 1),
                   _buildNavItem(Icons.bar_chart_rounded, 'Rekap', 2),
-                  _buildNavItem(Icons.person_outline_rounded, 'Profil', 3),
+                  _buildNavItem(Icons.person_rounded, 'Profil', 3),
                 ],
               ),
             ),
@@ -93,20 +106,15 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
   Widget _buildBody(bool isDesktop) {
     switch (_currentIndex) {
       case 1:
-      // Tombol panah kiri di Hasil Absen kembali ke Beranda
         return HasilAbsenGuruPage(
           onBack: () => setState(() => _currentIndex = 0),
         );
       case 2:
-      // Rekap: panah kiri kembali ke Beranda,
-      // "Lihat Daftar Siswa Hari Itu" membuka tab Hasil Absen
         return RekapGuruPage(
           onBack: () => setState(() => _currentIndex = 0),
           onLihatDaftarSiswa: (tanggal) => setState(() => _currentIndex = 1),
         );
       case 3:
-      // Profil guru: panah kiri (<) kembali ke Beranda,
-      // tombol Keluar di dalam halaman profil tetap untuk logout
         return ProfilGuruPage(
           onBack: () => setState(() => _currentIndex = 0),
         );
@@ -129,9 +137,10 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: Colors.white,
+              letterSpacing: -0.3,
             ),
           ),
         );
@@ -139,32 +148,55 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     );
   }
 
-  // ---------- Header atas (khusus Beranda) ----------
+  // ---------- Header atas profesional (khusus Beranda) ----------
   Widget _buildHeader(bool isDesktop) {
     return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF1D5FD8), Color(0xFF1348B2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
       padding: EdgeInsets.symmetric(
         horizontal: isDesktop ? 48.0 : 20.0,
-        vertical: 16.0,
+        vertical: 20.0,
       ),
-      color: Colors.white,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
-              // Logo SiAP (menggantikan ikon kamera)
-              Image.asset(
-                'asset/img/logo.png',
-                height: 34,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    shape: BoxShape.circle,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Image.asset(
+                  'asset/img/logo.png',
+                  height: 28,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Text(
+                    'SiAP',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF1D5FD8),
+                    ),
                   ),
-                  child: Icon(Icons.camera_alt_rounded, color: Colors.blue.shade600, size: 24),
                 ),
               ),
               const SizedBox(width: 12),
@@ -173,8 +205,9 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                 children: [
                   Text(
                     'Selamat pagi,',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white.withOpacity(0.8)),
                   ),
+                  const SizedBox(height: 2),
                   _buildNamaGuru(),
                 ],
               ),
@@ -185,24 +218,37 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withOpacity(0.3)),
                 ),
                 child: Row(
                   children: const [
-                    Icon(Icons.people_outline, size: 16, color: Colors.blue),
+                    Icon(Icons.people_outline_rounded, size: 16, color: Colors.white),
                     SizedBox(width: 6),
-                    Text('Kelas X-1', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
-                    Icon(Icons.keyboard_arrow_down, size: 16, color: Colors.grey),
+                    Text('Kelas X-1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
+                    SizedBox(width: 4),
+                    Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: Colors.white70),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
 
-              // Lonceng notifikasi (lencana real-time, membuka halaman Notifikasi)
-              const NotifikasiLonceng(),
+              // Lonceng notifikasi
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Theme(
+                  data: ThemeData(
+                    iconTheme: const IconThemeData(color: Colors.white),
+                  ),
+                  child: const NotifikasiLonceng(),
+                ),
+              ),
               const SizedBox(width: 8),
 
               // Tombol Logout Utama
@@ -212,19 +258,19 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: Colors.red.shade700.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(color: Colors.red.shade300.withOpacity(0.5)),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.logout_rounded, color: Colors.red.shade700, size: 18),
+                      const Icon(Icons.logout_rounded, color: Colors.white, size: 16),
                       if (isDesktop) ...[
                         const SizedBox(width: 6),
-                        Text(
+                        const Text(
                           'Keluar',
                           style: TextStyle(
-                            color: Colors.red.shade700,
+                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -241,12 +287,12 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     );
   }
 
-  // ---------- Isi tab Beranda ----------
+  // ---------- Isi tab Beranda (Professional UI) ----------
   Widget _buildBeranda(bool isDesktop) {
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 48.0 : 16.0,
-        vertical: 20.0,
+        horizontal: isDesktop ? 48.0 : 20.0,
+        vertical: 24.0,
       ),
       child: Center(
         child: Container(
@@ -254,6 +300,79 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 📢 PAPAN PENGUMUMAN SEKOLAH (Prioritas 3 - Gratis)
+              StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance
+                    .collection('pengumuman')
+                    .orderBy('timestamp', descending: true)
+                    .limit(1)
+                    .snapshots(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+
+                  final docData = snapshot.data!.docs.first.data() as Map<String, dynamic>;
+                  final judul = docData['judul'] ?? 'Pengumuman Sekolah';
+                  final isi = docData['isi'] ?? '';
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 20),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFF93C5FD)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.02),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1D5FD8).withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.campaign_rounded, color: Color(0xFF1D5FD8), size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                judul,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1E3A8A),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                isi,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF1E40AF),
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+
               // Kartu Ringkasan Absensi Berlangsung (StreamBuilder Firestore)
               StreamBuilder<QuerySnapshot>(
                 stream: FirebaseFirestore.instance.collection('absensi').snapshots(),
@@ -266,15 +385,16 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                   if (progress > 1.0) progress = 1.0;
 
                   return Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFF1D5FD8).withOpacity(0.12), width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
@@ -284,61 +404,74 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Hari Ini • Live Data',
-                              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF10B981),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Hari Ini • Live Data',
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
+                                ),
+                              ],
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
-                                borderRadius: BorderRadius.circular(12),
+                                color: const Color(0xFF1D5FD8).withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(20),
                               ),
-                              child: Text(
-                                'Absen berlangsung',
-                                style: TextStyle(fontSize: 12, color: Colors.blue.shade700, fontWeight: FontWeight.w600),
+                              child: const Text(
+                                'Absen Berlangsung',
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFF1D5FD8), fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
                               '$totalAbsen',
-                              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black87),
+                              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Color(0xFF1E293B)),
                             ),
                             Text(
-                              '/30 sudah absen',
-                              style: TextStyle(fontSize: 15, color: Colors.grey.shade600),
+                              '/30 siswa sudah absen',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.grey.shade600),
                             ),
                             const Spacer(),
                             const Text(
-                              'Sinkronisasi Live',
-                              style: TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500),
+                              'Live Sync',
+                              style: TextStyle(fontSize: 12, color: Color(0xFF10B981), fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(6),
                           child: LinearProgressIndicator(
                             value: progress,
-                            backgroundColor: Colors.grey.shade200,
-                            valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
-                            minHeight: 8,
+                            backgroundColor: Colors.grey.shade100,
+                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF10B981)),
+                            minHeight: 10,
                           ),
                         ),
                         const SizedBox(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            _buildStatusItem('$totalAbsen', 'Hadir', Colors.green),
-                            _buildStatusItem('0', 'Terlambat', Colors.amber.shade700),
-                            _buildStatusItem('0', 'Izin', Colors.blue),
-                            _buildStatusItem('${30 - totalAbsen > 0 ? 30 - totalAbsen : 0}', 'Belum absen', Colors.grey),
+                            _buildStatusItem('$totalAbsen', 'Hadir', const Color(0xFF10B981)),
+                            _buildStatusItem('0', 'Terlambat', const Color(0xFFD97706)),
+                            _buildStatusItem('0', 'Izin', const Color(0xFF1D5FD8)),
+                            _buildStatusItem('${30 - totalAbsen > 0 ? 30 - totalAbsen : 0}', 'Belum', Colors.grey.shade500),
                           ],
                         ),
                       ],
@@ -372,21 +505,21 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                 children: [
                   Expanded(
                     child: _buildShortcutButton(
-                      Icons.people_outline,
+                      Icons.people_alt_rounded,
                       'Daftar Siswa',
-                      Colors.blue,
+                      const Color(0xFF1D5FD8),
                           () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const DaftarSiswaPage()),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: _buildShortcutButton(
-                      Icons.verified_outlined,
+                      Icons.verified_rounded,
                       'Verifikasi Foto',
-                      Colors.blue,
+                      const Color(0xFF1D5FD8),
                           () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const VerifikasiFotoPage()),
@@ -402,7 +535,7 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     );
   }
 
-  // ---------- Perlu Tindakan (tanpa "Koreksi dari siswa") ----------
+  // ---------- Perlu Tindakan ----------
   Widget _buildActionSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,24 +545,24 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
           children: const [
             Text(
               'Perlu Tindakan',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
             ),
-            Text('Item Baru', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            Text('Item Baru', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(18),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 6, offset: const Offset(0, 2)),
+              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4)),
             ],
           ),
           child: Column(
             children: [
               _buildActionTileLive(
-                icon: Icons.hourglass_bottom,
+                icon: Icons.hourglass_bottom_rounded,
                 title: 'Foto verifikasi absensi',
                 koleksi: 'absensi',
                 statusMenunggu: 'Menunggu Verifikasi',
@@ -438,9 +571,9 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                   MaterialPageRoute(builder: (_) => const VerifikasiFotoPage()),
                 ),
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: Colors.grey.shade100, indent: 16, endIndent: 16),
               _buildActionTileLive(
-                icon: Icons.assignment_outlined,
+                icon: Icons.assignment_rounded,
                 title: 'Pengajuan izin / sakit',
                 koleksi: 'izin',
                 statusMenunggu: 'Menunggu',
@@ -456,6 +589,39 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     );
   }
 
+  // ---------- Menampilkan foto selfie (base64 atau URL lama) ----------
+  Widget _buildFotoSelfie(Map<String, dynamic> data) {
+    final String? fotoBase64 = data['foto_base64']?.toString();
+    final String? fotoUrl = data['foto_url']?.toString();
+
+    if (fotoBase64 != null && fotoBase64.isNotEmpty) {
+      try {
+        return Image.memory(
+          base64Decode(fotoBase64),
+          fit: BoxFit.contain,
+        );
+      } catch (_) {
+        return const Text('Foto rusak, tidak bisa ditampilkan.');
+      }
+    }
+
+    if (fotoUrl != null && fotoUrl.isNotEmpty) {
+      return Image.network(
+        fotoUrl,
+        errorBuilder: (context, error, stackTrace) =>
+        const Text('Foto tidak dapat dimuat.'),
+      );
+    }
+
+    return const Text('Foto tidak tersedia.');
+  }
+
+  bool _punyaFoto(Map<String, dynamic> data) {
+    final b64 = data['foto_base64']?.toString() ?? '';
+    final url = data['foto_url']?.toString() ?? '';
+    return b64.isNotEmpty || url.isNotEmpty;
+  }
+
   Widget _buildRecentSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,22 +631,21 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
           children: [
             const Text(
               'Absen Terbaru (Live)',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
             ),
             TextButton(
-              // "Lihat semua" membuka tab Hasil Absen
               onPressed: () => setState(() => _currentIndex = 1),
-              child: const Text('Lihat semua', style: TextStyle(fontSize: 13)),
+              child: const Text('Lihat semua', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1D5FD8))),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(18),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 6, offset: const Offset(0, 2)),
+              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4)),
             ],
           ),
           child: StreamBuilder<QuerySnapshot>(
@@ -488,14 +653,14 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
-                  padding: EdgeInsets.all(20.0),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.all(24.0),
+                  child: Center(child: CircularProgressIndicator(color: Color(0xFF1D5FD8))),
                 );
               }
 
               if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                 return const Padding(
-                  padding: EdgeInsets.all(20.0),
+                  padding: EdgeInsets.all(24.0),
                   child: Center(child: Text('Belum ada siswa yang absen hari ini.', style: TextStyle(color: Colors.grey, fontSize: 13))),
                 );
               }
@@ -506,32 +671,44 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: docs.length,
-                separatorBuilder: (context, index) => const Divider(height: 1),
+                separatorBuilder: (context, index) => Divider(height: 1, color: Colors.grey.shade100, indent: 16, endIndent: 16),
                 itemBuilder: (context, index) {
                   final data = docs[index].data() as Map<String, dynamic>;
                   final waktu = data['waktu'] ?? '-';
                   final status = data['status'] ?? 'Menunggu Verifikasi';
-                  final fotoUrl = data['foto_url'];
+                  final adaFoto = _punyaFoto(data);
 
                   return ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE2E8F0),
-                      child: Icon(Icons.person, color: Colors.grey),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    leading: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1D5FD8).withOpacity(0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.person_rounded, color: Color(0xFF1D5FD8), size: 22),
                     ),
-                    title: const Text('Siswa SMKN 1 Talaud', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    title: const Text('Siswa SMKN 1 Talaud', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
                     subtitle: Text('Pukul: $waktu WITA', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                     trailing: InkWell(
-                      onTap: fotoUrl != null
+                      onTap: adaFoto
                           ? () {
                         showDialog(
                           context: context,
                           builder: (context) => AlertDialog(
-                            title: const Text('Verifikasi Foto Selfie'),
-                            content: Image.network(fotoUrl),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            title: const Text('Verifikasi Foto Selfie', style: TextStyle(fontWeight: FontWeight.bold)),
+                            content: SingleChildScrollView(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: _buildFotoSelfie(data),
+                              ),
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(context),
-                                child: const Text('Tutup'),
+                                child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1D5FD8))),
                               ),
                             ],
                           ),
@@ -539,15 +716,15 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
                       }
                           : null,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.purple.shade50,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.purple.shade200),
+                          color: const Color(0xFFEBF3FF),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFF1D5FD8).withOpacity(0.3)),
                         ),
                         child: Text(
                           status,
-                          style: TextStyle(color: Colors.purple.shade700, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Color(0xFF1D5FD8), fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -568,11 +745,11 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
           children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(count, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+            Text(count, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1E293B))),
           ],
         ),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey.shade600)),
       ],
     );
   }
@@ -599,18 +776,26 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
 
   Widget _buildActionTile(IconData icon, String title, String badgeCount, VoidCallback onTap) {
     return ListTile(
-      leading: Icon(icon, color: Colors.orange.shade700, size: 22),
-      title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.amber.shade50,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: Colors.amber.shade800, size: 20),
+      ),
+      title: Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: Colors.amber.shade700, borderRadius: BorderRadius.circular(10)),
-            child: Text(badgeCount, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(color: Colors.amber.shade700, borderRadius: BorderRadius.circular(12)),
+            child: Text(badgeCount, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold)),
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
+          const SizedBox(width: 6),
+          const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey),
         ],
       ),
       onTap: onTap,
@@ -622,23 +807,30 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 3)),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               children: [
-                Icon(icon, color: color, size: 24),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
                 const SizedBox(height: 8),
-                Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF334155))),
               ],
             ),
           ),
@@ -649,7 +841,7 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
 
   Widget _buildNavItem(IconData icon, String label, int index) {
     bool isActive = _currentIndex == index;
-    final color = isActive ? Colors.blue.shade700 : Colors.grey;
+    final color = isActive ? const Color(0xFF1D5FD8) : const Color(0xFF94A3B8);
     return InkWell(
       onTap: () {
         setState(() {
@@ -661,7 +853,7 @@ class _BerandaGuruPageState extends State<BerandaGuruPage> {
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 10, color: color, fontWeight: isActive ? FontWeight.bold : FontWeight.normal)),
+          Text(label, style: TextStyle(fontSize: 10.5, color: color, fontWeight: isActive ? FontWeight.bold : FontWeight.w500)),
         ],
       ),
     );

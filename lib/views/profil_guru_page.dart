@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../main.dart';
 import 'login_page.dart';
 import 'data_diri_guru_page.dart';
 import 'ubah_kata_sandi_guru_page.dart';
 import 'riwayat_akses_foto_guru_page.dart';
 
 class ProfilGuruPage extends StatefulWidget {
-  // Dipanggil saat tombol panah kiri (<) ditekan, untuk kembali ke Beranda
   final VoidCallback onBack;
 
   const ProfilGuruPage({super.key, required this.onBack});
@@ -24,7 +24,6 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
   bool _notifFoto = true;
   bool _notifIzin = true;
 
-  // ---------- Aksi ----------
   Future<void> _logout() async {
     final bool? konfirmasi = await showDialog<bool>(
       context: context,
@@ -55,12 +54,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     }
   }
 
-  // Menampilkan informasi tentang aplikasi
-  void _tampilkanTentangAplikasi() {
+  void _tampilkanTentangAplikasi(BuildContext context, Color cardColor, Color textColor, Color subtitleColor) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -74,7 +72,6 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Handle bar
                     Container(
                       width: 40,
                       height: 4,
@@ -84,8 +81,6 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
-                    // Logo
                     Container(
                       width: 88,
                       height: 88,
@@ -106,20 +101,19 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
-                    const Text(
+                    Text(
                       'SiAP',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: textColor,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Sistem Informasi Absensi Pelajar',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                      style: TextStyle(fontSize: 14, color: subtitleColor),
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -138,7 +132,6 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     Text(
                       'SiAP adalah aplikasi absensi digital yang membantu guru '
                           'dan sekolah mencatat kehadiran siswa dengan validasi foto '
@@ -148,30 +141,27 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.5,
-                        color: Colors.grey.shade700,
+                        color: subtitleColor,
                       ),
                     ),
                     const SizedBox(height: 20),
-
-                    // Info detail
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: _latar,
+                        color: cardColor == Colors.white ? _latar : const Color(0xFF0F172A),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
                         children: [
-                          _barisInfo('Sekolah', 'SMK Negeri 1 Talaud'),
-                          _garis(),
-                          _barisInfo('Pengembang', 'Kelompok 4'),
-                          _garis(),
-                          _barisInfo('Tahun', '${DateTime.now().year}'),
+                          _barisInfo('Sekolah', 'SMK Negeri 1 Talaud', textColor, subtitleColor),
+                          _garis(cardColor != Colors.white),
+                          _barisInfo('Pengembang', 'Kelompok 4', textColor, subtitleColor),
+                          _garis(cardColor != Colors.white),
+                          _barisInfo('Tahun', '${DateTime.now().year}', textColor, subtitleColor),
                         ],
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     SizedBox(
                       width: double.infinity,
                       height: 48,
@@ -194,7 +184,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                     const SizedBox(height: 12),
                     Text(
                       '© ${DateTime.now().year} SMK Negeri 1 Talaud. Kelompok 4.',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      style: TextStyle(fontSize: 11, color: subtitleColor),
                     ),
                   ],
                 ),
@@ -206,7 +196,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  Widget _barisInfo(String label, String nilai) {
+  Widget _barisInfo(String label, String nilai, Color textColor, Color subtitleColor) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -214,16 +204,16 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 13, color: subtitleColor),
           ),
           Flexible(
             child: Text(
               nilai,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: textColor,
               ),
             ),
           ),
@@ -246,13 +236,18 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     return (bagian[0][0] + bagian[1][0]).toUpperCase();
   }
 
-  // ---------- Build ----------
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'tidak_ada';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final bgColor = isDark ? const Color(0xFF0F172A) : _latar;
+    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final subtitleColor = isDark ? Colors.white70 : Colors.grey.shade600;
 
     return Scaffold(
-      backgroundColor: _latar,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -292,16 +287,16 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                 IconButton(
                                   onPressed: widget.onBack,
                                   icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                                  color: Colors.black87,
+                                  color: textColor,
                                   tooltip: 'Kembali ke Beranda',
                                 ),
                                 const SizedBox(width: 4),
-                                const Text(
-                                  'Profil',
+                                Text(
+                                  'Profil Guru',
                                   style: TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
+                                    color: textColor,
                                   ),
                                 ),
                               ],
@@ -310,6 +305,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                             // Kartu identitas
                             _kartu(
+                              cardColor: cardColor,
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Row(
@@ -339,10 +335,10 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                         children: [
                                           Text(
                                             nama,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 18,
                                               fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
+                                              color: textColor,
                                             ),
                                           ),
                                           const SizedBox(height: 4),
@@ -350,7 +346,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                             'NIP $nip · Guru $mapel',
                                             style: TextStyle(
                                               fontSize: 13,
-                                              color: Colors.grey.shade700,
+                                              color: subtitleColor,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -358,7 +354,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                             sekolah.toUpperCase(),
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: Colors.grey.shade600,
+                                              color: subtitleColor,
                                             ),
                                           ),
                                         ],
@@ -372,6 +368,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                             // Kelas yang diampu
                             _kartu(
+                              cardColor: cardColor,
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Column(
@@ -380,19 +377,19 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text(
+                                        Text(
                                           'Kelas yang Diampu',
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
+                                            color: textColor,
                                           ),
                                         ),
                                         Text(
                                           '${kelas.length} kelas',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey.shade600,
+                                            color: subtitleColor,
                                           ),
                                         ),
                                       ],
@@ -428,43 +425,94 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                             const SizedBox(height: 20),
 
                             // Akun & keamanan
-                            _label('AKUN & KEAMANAN'),
+                            _label('AKUN & KEAMANAN', subtitleColor),
                             _kartu(
+                              cardColor: cardColor,
                               child: Column(
                                 children: [
                                   _menuTile(
                                     icon: Icons.person_outline,
                                     judul: 'Data Diri',
+                                    textColor: textColor,
+                                    subtitleColor: subtitleColor,
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute(builder: (_) => const DataDiriGuruPage()),
                                     ),
                                   ),
-                                  _garis(),
+                                  _garis(isDark),
                                   _menuTile(
                                     icon: Icons.lock_outline,
                                     judul: 'Ubah Kata Sandi',
+                                    textColor: textColor,
+                                    subtitleColor: subtitleColor,
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute(builder: (_) => const UbahKataSandiGuruPage()),
                                     ),
                                   ),
-                                  _garis(),
+                                  _garis(isDark),
                                   _menuTile(
                                     icon: Icons.visibility_outlined,
                                     judul: 'Riwayat Akses Foto',
                                     subjudul: 'Catatan siapa yang melihat foto absen',
+                                    textColor: textColor,
+                                    subtitleColor: subtitleColor,
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute(builder: (_) => const RiwayatAksesFotoGuruPage()),
                                     ),
                                   ),
-                                  _garis(),
+                                  _garis(isDark),
                                   _menuTile(
                                     icon: Icons.info_outline,
                                     judul: 'Tentang Aplikasi',
                                     subjudul: 'Informasi versi dan pengembang',
-                                    onTap: _tampilkanTentangAplikasi,
+                                    textColor: textColor,
+                                    subtitleColor: subtitleColor,
+                                    onTap: () => _tampilkanTentangAplikasi(context, cardColor, textColor, subtitleColor),
+                                  ),
+                                  _garis(isDark),
+                                  // Mode Gelap (Dark Mode) Toggle
+                                  ValueListenableBuilder<ThemeMode>(
+                                    valueListenable: themeNotifier,
+                                    builder: (context, mode, _) {
+                                      final isDarkTheme = mode == ThemeMode.dark;
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                        child: Row(
+                                          children: [
+                                            _ikonBulat(isDarkTheme ? Icons.dark_mode_rounded : Icons.light_mode_rounded),
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Mode Gelap (Dark Mode)',
+                                                    style: TextStyle(
+                                                        fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    isDarkTheme ? 'Aktif · Nyaman di mata' : 'Nonaktif · Tampilan terang',
+                                                    style: TextStyle(fontSize: 11, color: subtitleColor),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Switch(
+                                              value: isDarkTheme,
+                                              onChanged: (val) {
+                                                themeNotifier.value = val ? ThemeMode.dark : ThemeMode.light;
+                                              },
+                                              activeColor: Colors.white,
+                                              activeTrackColor: _biru,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -472,21 +520,24 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                             const SizedBox(height: 20),
 
                             // Notifikasi
-                            _label('NOTIFIKASI'),
+                            _label('NOTIFIKASI', subtitleColor),
                             _kartu(
+                              cardColor: cardColor,
                               child: Column(
                                 children: [
                                   _switchTile(
                                     icon: Icons.hourglass_empty_rounded,
                                     judul: 'Foto menunggu verifikasi',
                                     nilai: _notifFoto,
+                                    textColor: textColor,
                                     onChanged: (v) => setState(() => _notifFoto = v),
                                   ),
-                                  _garis(),
+                                  _garis(isDark),
                                   _switchTile(
                                     icon: Icons.description_outlined,
                                     judul: 'Pengajuan izin / sakit',
                                     nilai: _notifIzin,
+                                    textColor: textColor,
                                     onChanged: (v) => setState(() => _notifIzin = v),
                                   ),
                                 ],
@@ -508,7 +559,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                 ),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.red.shade700,
-                                  backgroundColor: Colors.white,
+                                  backgroundColor: cardColor,
                                   side: BorderSide(color: Colors.red.shade300),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -521,7 +572,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                               child: Text(
                                 'SiAP · Kelompok 4 · Versi 1.0',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.grey.shade600),
+                                    fontSize: 12, color: subtitleColor),
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -539,12 +590,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  // ---------- Widget pembantu ----------
-  Widget _kartu({required Widget child}) {
+  Widget _kartu({required Widget child, required Color cardColor}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -561,7 +611,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  Widget _label(String teks) {
+  Widget _label(String teks, Color subtitleColor) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
@@ -570,13 +620,13 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
-          color: Colors.grey.shade600,
+          color: subtitleColor,
         ),
       ),
     );
   }
 
-  Widget _garis() => Divider(height: 1, color: Colors.grey.shade200);
+  Widget _garis(bool isDark) => Divider(height: 1, color: isDark ? Colors.white12 : Colors.grey.shade200);
 
   Widget _ikonBulat(IconData icon) {
     return Container(
@@ -594,6 +644,8 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     required IconData icon,
     required String judul,
     String? subjudul,
+    required Color textColor,
+    required Color subtitleColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -610,14 +662,14 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                 children: [
                   Text(
                     judul,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
+                    style: TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
                   ),
                   if (subjudul != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subjudul,
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 11, color: subtitleColor),
                     ),
                   ],
                 ],
@@ -634,6 +686,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     required IconData icon,
     required String judul,
     required bool nilai,
+    required Color textColor,
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
@@ -645,8 +698,8 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
           Expanded(
             child: Text(
               judul,
-              style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
+              style: TextStyle(
+                  fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
             ),
           ),
           Switch(

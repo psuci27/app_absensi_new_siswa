@@ -1,5 +1,26 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+// Lampiran yang sudah dibaca ke memori (siap disimpan sebagai base64)
+class _Lampiran {
+  final String nama;
+  final String tipe; // 'image/jpeg' atau 'application/pdf'
+  final Uint8List bytes;
+
+  const _Lampiran({
+    required this.nama,
+    required this.tipe,
+    required this.bytes,
+  });
+
+  bool get isPdf => tipe == 'application/pdf';
+}
 
 class AjukanIzinSakitPage extends StatefulWidget {
   const AjukanIzinSakitPage({super.key});
@@ -15,14 +36,14 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
   ];
 
   static const int _maksFile = 3; // maksimal jumlah lampiran
-  static const int _maksUkuranMB = 5; // maksimal ukuran per file
+  static const int _maksTotalKB = 680; // batas total semua lampiran (Firestore maks. 1 MB per dokumen)
 
   String _jenisPengajuan = 'Sakit';
   DateTime _mulai = DateTime.now();
   DateTime _selesai = DateTime.now();
+  bool _mengirim = false;
 
-  // Lampiran asli (berisi nama, ukuran, bytes / path)
-  final List<PlatformFile> _lampiran = [];
+  final List<_Lampiran> _lampiran = [];
 
   final TextEditingController _alasanController = TextEditingController();
 
@@ -41,7 +62,10 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
+  int get _totalBytes => _lampiran.fold(0, (jumlah, l) => jumlah + l.bytes.length);
+
   void _pesan(String teks) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
   }
 
@@ -66,34 +90,89 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
     });
   }
 
-  // Pilih file lampiran (jpg, jpeg, png, pdf)
+  // ---------- Lampiran ----------
   Future<void> _tambahLampiran() async {
     if (_lampiran.length >= _maksFile) {
       _pesan('Maksimal $_maksFile lampiran');
       return;
     }
 
+    final pilihan = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Foto dari kamera'),
+              onTap: () => Navigator.pop(ctx, 'kamera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Foto dari galeri'),
+              onTap: () => Navigator.pop(ctx, 'galeri'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Dokumen PDF'),
+              onTap: () => Navigator.pop(ctx, 'pdf'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (pilihan == null) return;
+
     try {
-      final daftarFile = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-      );
-      if (daftarFile.isEmpty) return; // pengguna membatalkan
+      _Lampiran? baru;
 
-      int ditolak = 0;
-      for (final file in daftarFile) {
-        if (_lampiran.length >= _maksFile) break;
-        if ((file.lengthSync() ?? 0) > _maksUkuranMB * 1024 * 1024) {
-          ditolak++;
-          continue;
-        }
-        _lampiran.add(file);
+      if (pilihan == 'pdf') {
+        final daftarFile = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['pdf'],
+        );
+        if (daftarFile.isEmpty) return; // pengguna membatalkan
+        final file = daftarFile.first;
+        final bytes = await file.readAsBytes();
+        baru = _Lampiran(
+          nama: file.name,
+          tipe: 'application/pdf',
+          bytes: bytes,
+        );
+      } else {
+        // Foto otomatis dikecilkan supaya muat di Firestore
+        final XFile? foto = await ImagePicker().pickImage(
+          source:
+          pilihan == 'kamera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 60,
+        );
+        if (foto == null) return; // pengguna membatalkan
+        final bytes = await foto.readAsBytes();
+        baru = _Lampiran(
+          nama: foto.name,
+          tipe: 'image/jpeg',
+          bytes: bytes,
+        );
       }
-      setState(() {});
 
-      if (ditolak > 0) {
-        _pesan('$ditolak file ditolak: ukuran maksimal $_maksUkuranMB MB');
+      if (baru.bytes.isEmpty) {
+        _pesan('File kosong, coba pilih file lain');
+        return;
       }
+
+      if (_totalBytes + baru.bytes.length > _maksTotalKB * 1024) {
+        _pesan(
+          'Ukuran total lampiran melebihi $_maksTotalKB KB. '
+              'Pilih file yang lebih kecil.',
+        );
+        return;
+      }
+
+      setState(() => _lampiran.add(baru!));
     } catch (e) {
       _pesan('Gagal memilih file: $e');
     }
@@ -103,20 +182,71 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
     setState(() => _lampiran.removeAt(index));
   }
 
-  void _kirim() {
+  // ---------- Kirim ke Firestore ----------
+  Future<void> _kirim() async {
+    if (_mengirim) return;
+
     if (_alasanController.text.trim().isEmpty) {
       _pesan('Alasan wajib diisi');
       return;
     }
 
-    // TODO: simpan ke Firestore + upload lampiran ke Storage
-    // jenis: _jenisPengajuan, mulai: _mulai, selesai: _selesai,
-    // alasan: _alasanController.text.trim(), lampiran: _lampiran
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _pesan('User belum login, silakan login ulang');
+      return;
+    }
 
-    _pesan('Pengajuan $_jenisPengajuan berhasil dikirim');
-    Navigator.pop(context);
+    setState(() => _mengirim = true);
+
+    try {
+      // Ambil nama siswa dari koleksi users (jika ada)
+      String nama = '';
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        nama = doc.data()?['nama']?.toString() ?? '';
+      } catch (_) {
+        // abaikan, nama boleh kosong
+      }
+
+      final daftarLampiran = _lampiran
+          .map((l) => {
+        'nama': l.nama,
+        'tipe': l.tipe,
+        'base64': base64Encode(l.bytes),
+      })
+          .toList();
+
+      await FirebaseFirestore.instance.collection('izin').add({
+        'uid': user.uid,
+        'nama': nama,
+        'jenis': _jenisPengajuan,
+        'tanggal_mulai': Timestamp.fromDate(
+          DateTime(_mulai.year, _mulai.month, _mulai.day),
+        ),
+        'tanggal_selesai': Timestamp.fromDate(
+          DateTime(_selesai.year, _selesai.month, _selesai.day),
+        ),
+        'alasan': _alasanController.text.trim(),
+        'lampiran': daftarLampiran,
+        'status': 'Menunggu',
+        'waktu_pengajuan': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+      _pesan('Pengajuan $_jenisPengajuan berhasil dikirim');
+      Navigator.pop(context);
+    } catch (e) {
+      _pesan('Gagal mengirim pengajuan: $e');
+    } finally {
+      if (mounted) setState(() => _mengirim = false);
+    }
   }
 
+  // ---------- UI ----------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -215,7 +345,8 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
               _label('Lampiran (opsional)'),
               const SizedBox(height: 4),
               Text(
-                'JPG, PNG, atau PDF. Maks. $_maksFile file, @ $_maksUkuranMB MB.',
+                'Foto atau PDF. Maks. $_maksFile file, total $_maksTotalKB KB. '
+                    'Foto otomatis dikecilkan.',
                 style: const TextStyle(fontSize: 11, color: Colors.black45),
               ),
               const SizedBox(height: 8),
@@ -225,7 +356,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
               ],
               if (_lampiran.length < _maksFile)
                 TextButton.icon(
-                  onPressed: _tambahLampiran,
+                  onPressed: _mengirim ? null : _tambahLampiran,
                   icon: const Icon(Icons.add,
                       color: Color(0xFF1E6FFF), size: 18),
                   label: const Text(
@@ -277,7 +408,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: _kirim,
+                  onPressed: _mengirim ? null : _kirim,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1E6FFF),
                     foregroundColor: Colors.white,
@@ -286,9 +417,19 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text(
+                  child: _mengirim
+                      ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Colors.white,
+                    ),
+                  )
+                      : const Text(
                     'Kirim Pengajuan',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -302,7 +443,6 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
 
   Widget _itemLampiran(int i) {
     final file = _lampiran[i];
-    final isPdf = (file.extension ?? '').toLowerCase() == 'pdf';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -314,7 +454,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
       child: Row(
         children: [
           Icon(
-            isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+            file.isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
             color: const Color(0xFF1E6FFF),
             size: 22,
           ),
@@ -324,7 +464,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  file.name,
+                  file.nama,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
@@ -333,7 +473,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
                   ),
                 ),
                 Text(
-                  _formatUkuran(file.lengthSync() ?? 0),
+                  _formatUkuran(file.bytes.length),
                   style: const TextStyle(fontSize: 11, color: Colors.black45),
                 ),
               ],
@@ -342,7 +482,7 @@ class _AjukanIzinSakitPageState extends State<AjukanIzinSakitPage> {
           IconButton(
             tooltip: 'Hapus lampiran',
             icon: const Icon(Icons.close, color: Colors.black54, size: 18),
-            onPressed: () => _hapusLampiran(i),
+            onPressed: _mengirim ? null : () => _hapusLampiran(i),
             constraints: const BoxConstraints(),
             padding: const EdgeInsets.all(4),
           ),

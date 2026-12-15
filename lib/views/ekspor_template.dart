@@ -5,7 +5,6 @@ import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'data_master_page.dart';
 import 'rekap_page.dart' show RekapPage;
-import 'logo_siap.dart';
 import 'admin_tools.dart' show HasilAbsenPage, ImporCsvPage;
 import 'unduh_stub.dart' if (dart.library.js_interop) 'unduh_web.dart';
 
@@ -616,51 +615,152 @@ class _Tombol extends StatelessWidget {
 class _Sidebar extends StatelessWidget {
   const _Sidebar();
 
-  Widget _nav(String label, IconData icon, {bool active = false, VoidCallback? onTap}) {
-    final color = active ? _blue : _muted;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 200,
+      decoration: const BoxDecoration(
+        color: Color(0xFF1D5FD8),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 24, 0, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'SiAP',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'SMK Negeri 1 Talaud',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.8),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(right: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _NavItem('Dashboard', Icons.dashboard_rounded,
+                      onTap: () => Navigator.popUntil(context, (r) => r.isFirst)),
+                  const _NavItem('Data Master', Icons.storage_rounded, active: true),
+                  _NavItem('Hasil Absen', Icons.photo_camera_rounded,
+                      onTap: () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const HasilAbsenPage()))),
+                  _NavItem('Rekap', Icons.bar_chart_rounded,
+                      onTap: () => Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const RekapPage()))),
+                ],
+              ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Divider(color: Colors.white24, height: 24),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: _NavItem('Keluar', Icons.logout_rounded,
+                danger: true,
+                onTap: () async {
+                  final yakin = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      title: const Text('Keluar Akun', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      content: const Text('Apakah kamu yakin ingin keluar dari akun admin ini?', style: TextStyle(fontSize: 13)),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Keluar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yakin == true && context.mounted) {
+                    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+                  }
+                }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool active;
+  final bool danger;
+  final VoidCallback? onTap;
+  const _NavItem(this.label, this.icon,
+      {this.active = false, this.danger = false, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger
+        ? const Color(0xFFFCA5A5)
+        : (active ? const Color(0xFF1D5FD8) : Colors.white);
+
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: const BorderRadius.horizontal(
+        left: Radius.circular(16),
+        right: Radius.circular(16),
+      ),
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: active ? _blueSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(16),
+            right: Radius.circular(16),
+          ),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 12),
           Text(label,
               style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 13,
                   color: color,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400)),
+                  fontWeight: active ? FontWeight.bold : FontWeight.w500)),
         ]),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 150,
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(right: BorderSide(color: _line)),
-    ),
-    padding: const EdgeInsets.fromLTRB(10, 16, 10, 10),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const LogoSiap(),
-      const SizedBox(height: 18),
-      _nav('Dashboard', Icons.dashboard_outlined,
-          onTap: () => Navigator.popUntil(context, (r) => r.isFirst)),
-      _nav('Data Master', Icons.storage_outlined, active: true),
-      _nav('Hasil Absen', Icons.photo_camera_outlined,
-          onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => const HasilAbsenPage()))),
-      _nav('Rekap', Icons.bar_chart,
-          onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => const RekapPage()))),
-    ]),
-  );
 }
